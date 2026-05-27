@@ -1,0 +1,918 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookLoop - Campus Textbook Exchange</title>
+    <meta name="description" content="Exchange, sell, or trade your university textbooks within your student community. Filter by course code and price range, connect instantly.">
+
+<link rel="stylesheet" href="{% static 'frontend/style.css' %}">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        
+        <header class="glass">
+            <div class="container navbar">
+                <a href="#" class="brand" onclick="switchView('browse')">
+                    <div class="brand-icon">
+                        <i class="fa-solid fa-rotate"></i>
+                    </div>
+                    <span>Book<span class="gradient-text">Loop</span></span>
+                </a>
+                
+                <nav class="nav-links" id="main-nav" style="display: none;">
+                    <button class="nav-btn active" id="nav-browse" onclick="switchView('browse')">
+                        <i class="fa-solid fa-book-open"></i> Browse
+                    </button>
+                    <button class="nav-btn" id="nav-sell" onclick="switchView('sell')">
+                        <i class="fa-solid fa-plus"></i> List Book
+                    </button>
+                    <button class="nav-btn" id="nav-dashboard" onclick="switchView('dashboard')">
+                        <i class="fa-solid fa-chart-simple"></i> My Activity
+                    </button>
+                </nav>
+                
+                <div class="nav-controls">
+                    <button class="theme-toggle-btn glass" onclick="toggleTheme()" title="Toggle Dark Mode">
+                        <i class="fa-solid fa-moon" id="theme-icon"></i>
+                    </button>
+                    
+                    <div id="auth-status-container">
+                        
+                        <button class="btn btn-primary" onclick="showAuthModal('login')">
+                            <i class="fa-solid fa-arrow-right-to-bracket"></i> Login
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+<main class="container" style="flex-grow: 1;">
+
+<div id="welcome-banner-box" class="welcome-banner active">
+                <div class="banner-content">
+                    <h1>Recycle Books, <span class="gradient-text">Save Coins.</span></h1>
+                    <p>BookLoop makes exchanging, buying, and trading university textbooks fast and effortless. Filter by course codes and connect directly with other students.</p>
+                    <button class="btn btn-primary" onclick="switchView('sell')">
+                        <i class="fa-solid fa-circle-plus"></i> List Your Book Now
+                    </button>
+                </div>
+            </div>
+
+<div id="view-browse" class="view-section active">
+                <div class="main-layout">
+                    
+                    <aside class="filters-panel glass">
+                        <div class="filter-group">
+                            <h3>Search Textbook</h3>
+                            <div class="search-box">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="filter-search" oninput="applyFilters()" placeholder="Title, author, code...">
+                            </div>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <h3>Filter by Course</h3>
+                            <div class="tag-cloud" id="course-tag-cloud">
+                                <span class="tag-chip active" onclick="filterCourse('ALL', this)">ALL</span>
+                                <span class="tag-chip" onclick="filterCourse('CS', this)">CS</span>
+                                <span class="tag-chip" onclick="filterCourse('MATH', this)">MATH</span>
+                                <span class="tag-chip" onclick="filterCourse('CHEM', this)">CHEM</span>
+                                <span class="tag-chip" onclick="filterCourse('ENG', this)">ENG</span>
+                                <span class="tag-chip" onclick="filterCourse('PHYS', this)">PHYS</span>
+                            </div>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <h3>Max Price (₱)</h3>
+                            <div class="price-slider-group">
+                                <div class="price-range-labels">
+                                    <span>₱0</span>
+                                    <span id="price-slider-value">₱10000</span>
+                                </div>
+                                <input type="range" id="filter-price" min="0" max="10000" value="10000" oninput="updatePriceSlider(this.value)">
+                            </div>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <h3>Book Condition</h3>
+                            <select id="filter-condition" onchange="applyFilters()" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-tertiary); color: var(--text-primary); font-family: inherit; font-size: 0.95rem; outline: none;">
+                                <option value="ALL">All Conditions</option>
+                                <option value="NEW">New</option>
+                                <option value="LIKE_NEW">Like New</option>
+                                <option value="GOOD">Good</option>
+                                <option value="FAIR">Fair</option>
+                                <option value="POOR">Poor</option>
+                            </select>
+                        </div>
+                    </aside>
+
+<section>
+                        <div class="book-grid" id="listings-grid">
+                            
+                            <div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--text-muted);">
+                                <i class="fa-solid fa-circle-notch fa-spin fa-2x" style="color: var(--primary); margin-bottom: 12px;"></i>
+                                <p>Loading textbook exchange bazaar...</p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+<div id="view-sell" class="view-section">
+                <div class="form-view-container glass">
+                    <h2><i class="fa-solid fa-book-medical gradient-text"></i> List a Textbook for Sale or Trade</h2>
+                    <form id="sell-book-form" onsubmit="handlePostListing(event)">
+                        <div class="form-group">
+                            <label for="book-title">Textbook Title</label>
+                            <input type="text" id="book-title" required placeholder="e.g. Calculus: Early Transcendentals">
+                        </div>
+                        <div class="form-group">
+                            <label for="book-author">Author(s)</label>
+                            <input type="text" id="book-author" required placeholder="e.g. James Stewart">
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="book-course">Course Code</label>
+                                <input type="text" id="book-course" required placeholder="e.g. MATH101">
+                            </div>
+                            <div class="form-group">
+                                <label for="book-price">Price (₱)</label>
+                                <input type="number" id="book-price" min="0" step="0.01" required placeholder="0.00 for Trade">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="book-condition">Condition</label>
+                            <select id="book-condition" required>
+                                <option value="GOOD">Good (Lightly used, minor shelfwear)</option>
+                                <option value="NEW">New (Unopened, shrinkwrap intact)</option>
+                                <option value="LIKE_NEW">Like New (Opened, no handwriting/highlighting)</option>
+                                <option value="FAIR">Fair (Writable, worn edges)</option>
+                                <option value="POOR">Poor (Tattered cover, heavily annotated)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="book-description">Description & Handover Notes</label>
+                            <textarea id="book-description" rows="4" placeholder="Syllabus edition, highlighting details, where you can meet on campus (e.g. Science Library, Dorm Lobby)..."></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary btn-block" style="width: 100%; margin-top: 10px;">
+                            <i class="fa-solid fa-check"></i> Post Listing to Exchange
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+<div id="view-dashboard" class="view-section">
+                <div class="dashboard-grid">
+                    <aside class="dashboard-sidebar-menu glass">
+                        <div class="dashboard-menu-item active" id="dash-tab-listings" onclick="switchDashboardTab('listings')">
+                            <span><i class="fa-solid fa-tags"></i> My Books for Sale</span>
+                            <span class="menu-badge" id="my-listings-count">0</span>
+                        </div>
+                        <div class="dashboard-menu-item" id="dash-tab-requests" onclick="switchDashboardTab('requests')">
+                            <span><i class="fa-solid fa-paper-plane"></i> Sent Offers</span>
+                            <span class="menu-badge" id="my-requests-count">0</span>
+                        </div>
+                    </aside>
+
+                    <section class="dashboard-content-box glass">
+                        
+                        <div id="dash-panel-listings" class="dash-panel" style="display: block;">
+                            <h3 style="font-size: 1.4rem; font-weight: 800; margin-bottom: 20px;">Your Listings & Buyer Inquiries</h3>
+                            <div class="transaction-list" id="seller-listings-container">
+                                
+                            </div>
+                        </div>
+
+<div id="dash-panel-requests" class="dash-panel" style="display: none;">
+                            <h3 style="font-size: 1.4rem; font-weight: 800; margin-bottom: 20px;">Sent Offers & Deal Status</h3>
+                            <div class="transaction-list" id="buyer-requests-container">
+                                
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+        </main>
+
+<footer style="padding: 40px 0 20px 0; margin-top: 60px; border-top: 1px solid var(--border-color); text-align: center; color: var(--text-muted); font-size: 0.9rem;">
+            <p>&copy; 2026 BookLoop Textbook Exchange - Group 5 SSERSCODE</p>
+            <p style="font-size: 0.75rem; margin-top: 4px;">Powered by Django REST Framework Token Authentication</p>
+        </footer>
+    </div>
+
+<div class="modal-overlay" id="auth-modal">
+        <div class="modal-container glass" style="max-width: 420px;">
+            <button class="modal-close" onclick="closeModal('auth-modal')">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <div id="auth-view-login">
+                <div class="auth-header">
+                    <h2>Welcome Back</h2>
+                    <p>Sign in to post textbooks and request trades.</p>
+                </div>
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="login-username">Username</label>
+                        <input type="text" id="login-username" required placeholder="e.g. tester">
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" required placeholder="Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In
+                    </button>
+                </form>
+                <p class="auth-toggle-tip">Don't have an account? <a href="#" onclick="showAuthModal('register')">Create one</a></p>
+            </div>
+            
+            <div id="auth-view-register" style="display: none;">
+                <div class="auth-header">
+                    <h2>Join BookLoop</h2>
+                    <p>Create a free student exchange account.</p>
+                </div>
+                <form onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label for="reg-username">Username</label>
+                        <input type="text" id="reg-username" required placeholder="e.g. student123">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-email">Email Address</label>
+                        <input type="email" id="reg-email" required placeholder="e.g. you@university.edu">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-password">Password</label>
+                        <input type="password" id="reg-password" required placeholder="Minimum 6 characters">
+                    </div>
+                    <button type="submit" class="btn btn-accent" style="width: 100%; margin-top: 10px;">
+                        <i class="fa-solid fa-user-plus"></i> Register & Connect
+                    </button>
+                </form>
+                <p class="auth-toggle-tip">Already registered? <a href="#" onclick="showAuthModal('login')">Sign In</a></p>
+            </div>
+        </div>
+    </div>
+
+<div class="modal-overlay" id="interest-modal">
+        <div class="modal-container glass">
+            <button class="modal-close" onclick="closeModal('interest-modal')">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="modal-header">
+                <h2>I'm Interested in this Book</h2>
+            </div>
+            
+            <div id="interest-book-preview" style="background: var(--bg-tertiary); padding: 16px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid var(--primary);">
+                
+            </div>
+
+            <form onsubmit="handleSendInterest(event)">
+                <input type="hidden" id="interest-listing-id">
+                <div class="form-group">
+                    <label for="interest-message">Send a message to the seller</label>
+                    <textarea id="interest-message" rows="4" required placeholder="Hey! I am interested in buying this book. Can you meet on campus tomorrow around 2 PM at the library?"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+                    <i class="fa-solid fa-paper-plane"></i> Send Interest Offer
+                </button>
+            </form>
+        </div>
+    </div>
+
+<script>
+        
+        let currentToken = localStorage.getItem('token') || '';
+        let currentUsername = localStorage.getItem('username') || '';
+        let listings = [];
+        let requests = [];
+        let activeView = 'browse';
+        let activeDashboardTab = 'listings';
+        let currentCourseFilter = 'ALL';
+
+const API_BASE = '/api';
+
+window.addEventListener('DOMContentLoaded', () => {
+            updateAuthUI();
+            fetchListings();
+
+const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+        });
+
+function switchView(viewName) {
+            
+            if (viewName !== 'browse' && !currentToken) {
+                showAuthModal('login');
+                alert("Please sign in or create an account to list books, view offers, or run the API Explorer.");
+                return;
+            }
+
+            activeView = viewName;
+
+document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = document.getElementById(`nav-${viewName}`);
+            if (activeBtn) activeBtn.classList.add('active');
+
+document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+            const activeSec = document.getElementById(`view-${viewName}`);
+            if (activeSec) activeSec.classList.add('active');
+
+const banner = document.getElementById('welcome-banner-box');
+            if (viewName === 'browse') {
+                banner.classList.add('active');
+                banner.style.display = 'block';
+            } else {
+                banner.classList.remove('active');
+                banner.style.display = 'none';
+            }
+
+if (viewName === 'dashboard') {
+                fetchDashboardData();
+            }
+        }
+
+function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme');
+            const target = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', target);
+            localStorage.setItem('theme', target);
+            updateThemeIcon(target);
+        }
+
+        function updateThemeIcon(theme) {
+            const icon = document.getElementById('theme-icon');
+            if (theme === 'dark') {
+                icon.className = 'fa-solid fa-sun';
+            } else {
+                icon.className = 'fa-solid fa-moon';
+            }
+        }
+
+function showModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function showAuthModal(type) {
+            showModal('auth-modal');
+            if (type === 'login') {
+                document.getElementById('auth-view-login').style.display = 'block';
+                document.getElementById('auth-view-register').style.display = 'none';
+            } else {
+                document.getElementById('auth-view-login').style.display = 'none';
+                document.getElementById('auth-view-register').style.display = 'block';
+            }
+        }
+
+function updateAuthUI() {
+            const statusContainer = document.getElementById('auth-status-container');
+            const nav = document.getElementById('main-nav');
+            
+            if (currentToken) {
+                
+                statusContainer.innerHTML = `
+                    <span style="font-size: 0.9rem; font-weight: 700; color: var(--text-secondary); margin-right: 12px; display: inline-flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-circle-user" style="color: var(--primary);"></i> ${currentUsername}
+                    </span>
+                    <button class="btn btn-secondary" onclick="handleLogout()">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
+                    </button>
+                `;
+                nav.style.display = 'flex';
+            } else {
+                
+                statusContainer.innerHTML = `
+                    <button class="btn btn-primary" onclick="showAuthModal('login')">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In
+                    </button>
+                `;
+                nav.style.display = 'none';
+                if (activeView !== 'browse') {
+                    switchView('browse');
+                }
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const usernameInput = document.getElementById('login-username').value;
+            const passwordInput = document.getElementById('login-password').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/api-token-auth/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: usernameInput, password: passwordInput })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    currentToken = data.token;
+                    currentUsername = usernameInput;
+                    
+                    localStorage.setItem('token', currentToken);
+                    localStorage.setItem('username', currentUsername);
+                    
+                    closeModal('auth-modal');
+                    updateAuthUI();
+                    fetchListings(); 
+
+switchView('browse');
+                } else {
+                    const error = await response.json();
+                    alert(`Login failed: ${error.non_field_errors || 'Invalid credentials'}`);
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Server connection failed. Is the Django backend running?");
+            }
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const usernameInput = document.getElementById('reg-username').value;
+            const emailInput = document.getElementById('reg-email').value;
+            const passwordInput = document.getElementById('reg-password').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/register/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: usernameInput, email: emailInput, password: passwordInput })
+                });
+
+                if (response.status === 201) {
+                    
+                    alert("Account created successfully! Logging you in...");
+
+const loginRes = await fetch(`${API_BASE}/api-token-auth/`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username: usernameInput, password: passwordInput })
+                    });
+                    
+                    if (loginRes.ok) {
+                        const data = await loginRes.json();
+                        currentToken = data.token;
+                        currentUsername = usernameInput;
+                        localStorage.setItem('token', currentToken);
+                        localStorage.setItem('username', currentUsername);
+                        
+                        closeModal('auth-modal');
+                        updateAuthUI();
+                        fetchListings();
+                        switchView('browse');
+                    }
+                } else {
+                    const error = await response.json();
+                    let errMsg = "";
+                    for (let key in error) {
+                        errMsg += `${key}: ${error[key].join(', ')}\n`;
+                    }
+                    alert(`Registration failed:\n${errMsg}`);
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Server connection failed.");
+            }
+        }
+
+        function handleLogout() {
+            currentToken = '';
+            currentUsername = '';
+            localStorage.removeItem('token');
+            localStorage.removeItem('username');
+            updateAuthUI();
+            fetchListings();
+        }
+
+async function fetchListings() {
+            const listingsGrid = document.getElementById('listings-grid');
+
+const headers = { 'Content-Type': 'application/json' };
+            if (currentToken) {
+                headers['Authorization'] = `Token ${currentToken}`;
+            }
+
+            try {
+
+if (!currentToken) {
+                    listingsGrid.innerHTML = `
+                        <div style="grid-column: 1/-1; text-align: center; padding: 60px; color: var(--text-secondary);">
+                            <div class="brand-icon" style="margin: 0 auto 20px auto; width: 64px; height: 64px; border-radius: 20px; font-size: 2rem;">
+                                <i class="fa-solid fa-lock"></i>
+                            </div>
+                            <h3 style="font-weight: 800; margin-bottom: 8px;">Textbook Exchange Locked</h3>
+                            <p style="color: var(--text-muted); max-width: 440px; margin: 0 auto 20px auto;">You need to sign in with your student credentials to view and search the textbook listings.</p>
+                            <button class="btn btn-primary" onclick="showAuthModal('login')">
+                                <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to BookLoop
+                            </button>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const response = await fetch(`${API_BASE}/listings/`, {
+                    method: 'GET',
+                    headers: headers
+                });
+
+                if (response.ok) {
+                    listings = await response.json();
+                    renderListings();
+                } else {
+                    listingsGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--danger);">Failed to load exchange listings (Code: ${response.status})</p>`;
+                }
+            } catch (err) {
+                console.error(err);
+                listingsGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--danger);">Connection failed. Please run 'python manage.py runserver'.</p>`;
+            }
+        }
+
+        function renderListings() {
+            const listingsGrid = document.getElementById('listings-grid');
+            const searchVal = document.getElementById('filter-search').value.toLowerCase();
+            const maxPrice = parseFloat(document.getElementById('filter-price').value);
+            const conditionVal = document.getElementById('filter-condition').value;
+
+const filtered = listings.filter(item => {
+                
+                if (!item.is_active) return false;
+
+const matchesSearch = item.title.toLowerCase().includes(searchVal) ||
+                                      item.author.toLowerCase().includes(searchVal) ||
+                                      item.course_code.toLowerCase().includes(searchVal);
+
+const matchesPrice = parseFloat(item.price) <= maxPrice;
+
+const matchesCourseTag = currentCourseFilter === 'ALL' || item.course_code.toUpperCase().startsWith(currentCourseFilter);
+
+const matchesCondition = conditionVal === 'ALL' || item.condition === conditionVal;
+
+                return matchesSearch && matchesPrice && matchesCourseTag && matchesCondition;
+            });
+
+            if (filtered.length === 0) {
+                listingsGrid.innerHTML = `
+                    <div style="grid-column: 1/-1; text-align: center; padding: 60px; color: var(--text-muted);">
+                        <i class="fa-solid fa-magnifying-glass-minus fa-3x" style="margin-bottom: 16px; opacity: 0.5;"></i>
+                        <h4 style="font-weight: 700; margin-bottom: 4px;">No matching textbooks found</h4>
+                        <p>Try refining your search terms or adjustments to filters.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listingsGrid.innerHTML = filtered.map(item => {
+                const conditionLabel = item.condition.replace('_', ' ');
+                const isMyBook = item.owner_username === currentUsername;
+                
+                return `
+                    <article class="book-card glass">
+                        <div class="book-cover-mock">
+                            <span class="course-badge">${item.course_code}</span>
+                            <div class="book-cover-title">${item.title}</div>
+                            <div class="book-cover-author">By ${item.author}</div>
+                            <span class="price-badge">₱${parseFloat(item.price).toFixed(2)}</span>
+                        </div>
+                        <div class="book-info">
+                            <div>
+                                <div class="book-condition-wrapper">
+                                    <span class="condition-pill ${item.condition.toLowerCase()}">${conditionLabel}</span>
+                                </div>
+                                <p class="book-desc">${item.description || 'No description provided.'}</p>
+                            </div>
+                            <div>
+                                <div class="book-seller-info">
+                                    <i class="fa-regular fa-user"></i> Seller: ${isMyBook ? 'You (Owner)' : item.owner_username}
+                                </div>
+                                ${isMyBook ? `
+                                    <button class="btn btn-secondary btn-block" style="width: 100%;" onclick="switchView('dashboard')">
+                                        <i class="fa-solid fa-bars-progress"></i> Manage Listing
+                                    </button>
+                                ` : `
+                                    <button class="btn btn-primary btn-block" style="width: 100%;" onclick="openInterestModal(${item.id})">
+                                        <i class="fa-solid fa-heart"></i> I'm Interested
+                                    </button>
+                                `}
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function updatePriceSlider(val) {
+            document.getElementById('price-slider-value').innerText = `₱${val}`;
+            applyFilters();
+        }
+
+        function filterCourse(course, element) {
+            currentCourseFilter = course;
+
+document.querySelectorAll('#course-tag-cloud .tag-chip').forEach(chip => chip.classList.remove('active'));
+            element.classList.add('active');
+            
+            applyFilters();
+        }
+
+        function applyFilters() {
+            renderListings();
+        }
+
+        async function handlePostListing(e) {
+            e.preventDefault();
+            const title = document.getElementById('book-title').value;
+            const author = document.getElementById('book-author').value;
+            const courseCode = document.getElementById('book-course').value;
+            const price = parseFloat(document.getElementById('book-price').value);
+            const condition = document.getElementById('book-condition').value;
+            const description = document.getElementById('book-description').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/listings/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Token ${currentToken}`
+                    },
+                    body: JSON.stringify({
+                        title: title,
+                        author: author,
+                        course_code: courseCode,
+                        price: price,
+                        condition: condition,
+                        description: description
+                    })
+                });
+
+                if (response.ok) {
+                    alert("Textbook posted successfully!");
+                    document.getElementById('sell-book-form').reset();
+
+await fetchListings();
+                    switchView('browse');
+                } else {
+                    const error = await response.json();
+                    alert(`Failed to list book: ${JSON.stringify(error)}`);
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Server communication error.");
+            }
+        }
+
+function openInterestModal(id) {
+            const book = listings.find(b => b.id === id);
+            if (!book) return;
+
+            document.getElementById('interest-listing-id').value = book.id;
+            document.getElementById('interest-book-preview').innerHTML = `
+                <div style="font-weight: 800; font-size: 1.15rem; color: var(--text-primary);">${book.title}</div>
+                <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 2px;">By ${book.author} | Course: ${book.course_code}</div>
+                <div style="font-weight: 700; color: var(--primary); margin-top: 8px; font-size: 1.1rem;">Price: ₱${parseFloat(book.price).toFixed(2)}</div>
+            `;
+            document.getElementById('interest-message').value = `Hi ${book.owner_username}! I am interested in exchanging for your textbook. Can we meet up on campus?`;
+            
+            showModal('interest-modal');
+        }
+
+        async function handleSendInterest(e) {
+            e.preventDefault();
+            const listingId = parseInt(document.getElementById('interest-listing-id').value);
+            const message = document.getElementById('interest-message').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/requests/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Token ${currentToken}`
+                    },
+                    body: JSON.stringify({
+                        listing: listingId,
+                        message: message
+                    })
+                });
+
+                if (response.ok) {
+                    alert("Interest request sent! The seller has been notified inside BookLoop.");
+                    closeModal('interest-modal');
+                    fetchDashboardData();
+                } else {
+                    const error = await response.json();
+                    alert(`Failed to send request: ${error[0] || JSON.stringify(error)}`);
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Server communication error.");
+            }
+        }
+
+function switchDashboardTab(tabName) {
+            activeDashboardTab = tabName;
+            document.querySelectorAll('.dashboard-menu-item').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`dash-tab-${tabName}`).classList.add('active');
+
+            document.querySelectorAll('.dash-panel').forEach(panel => panel.style.display = 'none');
+            document.getElementById(`dash-panel-${tabName}`).style.display = 'block';
+        }
+
+        async function fetchDashboardData() {
+            if (!currentToken) return;
+
+            try {
+                
+                const requestsRes = await fetch(`${API_BASE}/requests/`, {
+                    method: 'GET',
+                    headers: { 'Authorization': `Token ${currentToken}` }
+                });
+
+const listingsRes = await fetch(`${API_BASE}/listings/`, {
+                    method: 'GET',
+                    headers: { 'Authorization': `Token ${currentToken}` }
+                });
+
+                if (requestsRes.ok && listingsRes.ok) {
+                    requests = await requestsRes.json();
+                    listings = await listingsRes.json();
+                    
+                    renderSellerListings();
+                    renderBuyerRequests();
+                }
+            } catch (err) {
+                console.error("Dashboard reload failed", err);
+            }
+        }
+
+        function renderSellerListings() {
+            const container = document.getElementById('seller-listings-container');
+            const myBooks = listings.filter(b => b.owner_username === currentUsername);
+            
+            document.getElementById('my-listings-count').innerText = myBooks.length;
+
+            if (myBooks.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                        <i class="fa-solid fa-tags fa-3x" style="margin-bottom: 12px; opacity: 0.5;"></i>
+                        <h4 style="font-weight: 700;">No textbooks listed yet</h4>
+                        <p>Go to 'List Book' to post items you want to exchange or trade.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = myBooks.map(book => {
+
+const bookRequests = requests.filter(req => req.listing === book.id && req.requester_username !== currentUsername);
+                
+                return `
+                    <div class="transaction-card glass">
+                        <div class="transaction-header">
+                            <div class="transaction-details">
+                                <h4>${book.title}</h4>
+                                <div class="transaction-meta">
+                                    Course: <span style="font-weight:700;">${book.course_code}</span> | 
+                                    Price: <span style="color:var(--primary); font-weight:700;">₱${parseFloat(book.price).toFixed(2)}</span> | 
+                                    Condition: ${book.condition}
+                                </div>
+                            </div>
+                            <span class="status-badge ${book.is_active ? 'accepted' : 'declined'}">
+                                ${book.is_active ? 'Active Bazaar' : 'Sold/Inactive'}
+                            </span>
+                        </div>
+                        
+                        <div class="inbox-list">
+                            <h5 style="font-weight: 800; font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 8px;">
+                                <i class="fa-solid fa-inbox"></i> Interested Buyers (${bookRequests.length})
+                            </h5>
+                            ${bookRequests.length === 0 ? `
+                                <p style="font-size: 0.85rem; color: var(--text-muted); font-style: italic;">No inquiries received yet for this textbook listing.</p>
+                            ` : bookRequests.map(req => `
+                                <div class="inbox-item">
+                                    <div class="inbox-sender">
+                                        <span><i class="fa-regular fa-circle-user"></i> ${req.requester_username}</span>
+                                        <span class="status-badge ${req.status.toLowerCase()}">${req.status}</span>
+                                    </div>
+                                    <div class="inbox-message">"${req.message}"</div>
+                                    
+                                    ${req.status === 'PENDING' ? `
+                                        <div class="inbox-actions">
+                                            <button class="btn btn-primary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="handleRespondRequest(${req.id}, 'ACCEPTED')">
+                                                <i class="fa-solid fa-check"></i> Accept Offer
+                                            </button>
+                                            <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="handleRespondRequest(${req.id}, 'DECLINED')">
+                                                <i class="fa-solid fa-xmark"></i> Decline
+                                            </button>
+                                        </div>
+                                    ` : req.status === 'ACCEPTED' ? `
+                                        <div style="font-size: 0.82rem; color: var(--success); font-weight: bold; background: var(--primary-light); padding: 8px; border-radius: 6px;">
+                                            <i class="fa-solid fa-circle-info"></i> Deal approved! You can coordinate exchange with buyer at: <span style="text-decoration: underline;">${req.seller_email}</span>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderBuyerRequests() {
+            const container = document.getElementById('buyer-requests-container');
+            const mySent = requests.filter(req => req.requester_username === currentUsername);
+
+            document.getElementById('my-requests-count').innerText = mySent.length;
+
+            if (mySent.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                        <i class="fa-solid fa-paper-plane fa-3x" style="margin-bottom: 12px; opacity: 0.5;"></i>
+                        <h4 style="font-weight: 700;">No offers sent yet</h4>
+                        <p>Browse listings and click 'I'm Interested' to contact textbook sellers.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = mySent.map(req => {
+                const statusClass = req.status.toLowerCase();
+                
+                return `
+                    <div class="transaction-card glass">
+                        <div class="transaction-header">
+                            <div class="transaction-details">
+                                <h4>${req.listing_title}</h4>
+                                <div class="transaction-meta">
+                                    Course: <span style="font-weight:700;">${req.listing_course}</span> | 
+                                    Price: <span style="color:var(--primary); font-weight:700;">₱${parseFloat(req.listing_price).toFixed(2)}</span>
+                                </div>
+                            </div>
+                            <span class="status-badge ${statusClass}">${req.status}</span>
+                        </div>
+                        
+                        <div style="font-size: 0.88rem; color: var(--text-secondary); padding: 10px; background: var(--bg-tertiary); border-radius: 6px;">
+                            <strong>Your Message:</strong> "${req.message}"
+                        </div>
+                        
+                        ${req.status === 'ACCEPTED' ? `
+                            <div style="font-size: 0.88rem; color: var(--success); font-weight: bold; background: var(--primary-light); padding: 12px; border-radius: 8px; border-left: 4px solid var(--primary);">
+                                <i class="fa-solid fa-trophy"></i> Your request was accepted! Contact the seller at: <span style="text-decoration: underline;">${req.seller_email}</span> to arrange cash/handover.
+                            </div>
+                        ` : req.status === 'DECLINED' ? `
+                            <div style="font-size: 0.85rem; color: var(--danger); font-style: italic;">
+                                <i class="fa-solid fa-ban"></i> The seller declined this request. Better luck next book swap!
+                            </div>
+                        ` : `
+                            <div style="font-size: 0.85rem; color: var(--text-muted); font-style: italic;">
+                                <i class="fa-regular fa-clock"></i> Waiting for seller to review and accept your offer.
+                            </div>
+                        `}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function handleRespondRequest(requestId, newStatus) {
+            try {
+                const response = await fetch(`${API_BASE}/requests/${requestId}/`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Token ${currentToken}`
+                    },
+                    body: JSON.stringify({
+                        status: newStatus
+                    })
+                });
+
+                if (response.ok) {
+                    alert(`Inquiry status updated to: ${newStatus}`);
+                    await fetchDashboardData();
+                } else {
+                    const error = await response.json();
+                    alert(`Failed to update request: ${JSON.stringify(error)}`);
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Server communication error.");
+            }
+        }
+
+    </script>
+</body>
+</html>
